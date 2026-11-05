@@ -15,9 +15,9 @@ This clones both repos here. Then follow the README in each one.
 ## Run
 
 ```sh
-dekit up      # start everything
-dekit attach  # open the terminal UI
-dekit down    # stop everything
+dekit
 ```
 
-Tasks keep running after you close the terminal, including the scan worker, so run `dekit down` when you're done. Don't run `dekit up` here and in a repo at the same time.
+This starts everything and opens the terminal UI. Press `q` to stop everything or detach.
+
+Closing the terminal leaves tasks running, including the scan worker; run `dekit` again to get back to them. Don't run `dekit` here and in a repo at the same time.
