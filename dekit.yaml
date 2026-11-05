@@ -1,3 +1,6 @@
+defaults:
+  log: {dir: logs, mode: truncate}
+
 tasks:
   backend/api:
     cmd: ["just", "backend::fastapi"]
