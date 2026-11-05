@@ -1,3 +1,0 @@
-
-dev:
-    echo "hello, world"

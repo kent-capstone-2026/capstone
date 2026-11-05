@@ -1,0 +1,10 @@
+tasks:
+  backend/api:
+    cmd: ["just", "backend::fastapi"]
+    deps: [backend/ai-worker]
+    autostart: true
+  backend/ai-worker:
+    cmd: ["just", "backend::ai-worker"]
+  frontend/react-native:
+    cmd: ["just", "frontend::dev"]
+    autostart: true
