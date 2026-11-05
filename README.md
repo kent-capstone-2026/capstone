@@ -1,4 +1,4 @@
-# Bettereads
+# Bookbinding
 
 Workspace for running the [backend](https://github.com/kent-capstone-2026/backend) and [frontend](https://github.com/kent-capstone-2026/frontend) together.
 
