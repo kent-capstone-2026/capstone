@@ -33,8 +33,13 @@
               pkgs.bashInteractive
               pkgs.just
               pkgs.uv
+              pkgs.python3
             ]
             ++ pkgs.lib.optional (system == "x86_64-linux") dekit;
+          # uv's own Python downloads are generic Linux binaries that NixOS cannot start, so
+          # uv is held to the Python from this shell.
+          UV_PYTHON_PREFERENCE = "only-system";
+          UV_PYTHON_DOWNLOADS = "never";
         };
       }
     );
