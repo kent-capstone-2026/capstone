@@ -32,6 +32,7 @@
             [
               pkgs.bashInteractive
               pkgs.just
+              pkgs.uv
             ]
             ++ pkgs.lib.optional (system == "x86_64-linux") dekit;
         };

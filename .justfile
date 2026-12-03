@@ -1,6 +1,10 @@
+# Recipes are single commands that mean the same in sh and PowerShell (Windows).
+set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
+
 mod? backend
 mod? frontend
 
+# Clone both repos, install their dependencies and write development settings.
+# Safe to rerun. Needs git, uv and bun; see the README.
 bootstrap:
-    test -d backend || git clone https://github.com/kent-capstone-2026/backend.git
-    test -d frontend || git clone https://github.com/kent-capstone-2026/frontend.git
+    uv run --no-project bootstrap.py
