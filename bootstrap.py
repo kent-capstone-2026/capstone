@@ -6,6 +6,7 @@ settings file that already exists. Standard library only, so it runs the same on
 macOS and Windows.
 """
 
+import re
 import secrets
 import shutil
 import subprocess
@@ -19,17 +20,17 @@ REPOS = {
 }
 API_URL = "http://localhost:5080"  # the port `just backend::fastapi` serves on
 
-# Tool -> where to get it. The first group is needed here, the second only by `dekit`.
-NEEDED_NOW = {
+# Everything needed to set up and then run the stack, with where to get it.
+TOOLS = {
     "git": "https://git-scm.com/downloads",
     "just": "https://just.systems/man/en/packages.html",
     "uv": "https://docs.astral.sh/uv/getting-started/installation/",
     "bun": "https://bun.sh/docs/installation",
-}
-NEEDED_TO_RUN = {
-    "docker": "https://www.docker.com/products/docker-desktop/ (and start it)",
+    "docker": "https://www.docker.com/products/docker-desktop/ (Docker Desktop on macOS and Windows)",
     "dekit": "https://github.com/pvolok/dekit/releases",
 }
+# The justfiles use `[parallel]`, which older versions of just reject.
+JUST_MINIMUM = (1, 42, 0)
 
 
 def step(message: str) -> None:
@@ -44,8 +45,55 @@ def run(*command: str) -> None:
         sys.exit(f"\nFailed: {' '.join(command)}")
 
 
-def missing(tools: dict[str, str]) -> list[str]:
-    return [f"  {name}: {url}" for name, url in tools.items() if shutil.which(name) is None]
+def output(*command: str) -> str | None:
+    """What a command prints, or None when it fails, hangs or isn't there."""
+    program = shutil.which(command[0])
+    if program is None:
+        return None
+    try:
+        result = subprocess.run(
+            [program, *command[1:]], capture_output=True, text=True, timeout=20
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout if result.returncode == 0 else None
+
+
+def check_tools() -> None:
+    """Stop before touching anything unless every tool is installed, saying which are not."""
+    problems = [
+        f"  - {name} is not installed.\n      Get it: {url}"
+        for name, url in TOOLS.items()
+        if shutil.which(name) is None
+    ]
+
+    if shutil.which("just"):
+        found = re.search(r"(\d+)\.(\d+)\.(\d+)", output("just", "--version") or "")
+        if found and tuple(map(int, found.groups())) < JUST_MINIMUM:
+            wanted = ".".join(map(str, JUST_MINIMUM))
+            problems.append(
+                f"  - just {found.group()} is too old; {wanted} or newer is needed.\n"
+                f"      Update it: {TOOLS['just']}"
+            )
+    if shutil.which("docker") and output("docker", "compose", "version") is None:
+        problems.append(
+            "  - Docker is installed, but `docker compose` does not work.\n"
+            "      Install Docker Desktop, or the Compose plugin: https://docs.docker.com/compose/install/"
+        )
+
+    if problems:
+        count = "One thing is" if len(problems) == 1 else f"{len(problems)} things are"
+        sys.exit(
+            f"\n{count} missing before Bookbinding can be set up:\n\n"
+            + "\n".join(problems)
+            + "\n\nNothing was changed. Install what is listed (open a new terminal"
+            " afterwards so it is found), then run `just bootstrap` again.\n"
+        )
+    print("All tools found: " + ", ".join(TOOLS))
+
+
+def docker_running() -> bool:
+    return output("docker", "info") is not None
 
 
 def write_backend_env() -> None:
@@ -78,9 +126,7 @@ def write_frontend_env() -> None:
 
 
 def main() -> None:
-    absent = missing(NEEDED_NOW)
-    if absent:
-        sys.exit("Install these first, then run `just bootstrap` again:\n" + "\n".join(absent))
+    check_tools()
 
     for name, url in REPOS.items():
         if (ROOT / name).is_dir():
@@ -98,11 +144,10 @@ def main() -> None:
     write_backend_env()
     write_frontend_env()
 
-    absent = missing(NEEDED_TO_RUN)
-    if absent:
-        print("\nSet up. Before running `dekit`, install:\n" + "\n".join(absent))
+    if docker_running():
+        print("\nSet up. Start everything with: dekit")
     else:
-        print("\nSet up. Make sure Docker is running, then start everything with: dekit")
+        print("\nSet up. Docker is installed but not running: start it, then run: dekit")
 
 
 if __name__ == "__main__":
